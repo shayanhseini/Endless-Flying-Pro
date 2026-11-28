@@ -91,9 +91,9 @@
   </div>
 
   <!-- DroneVision engine: starts loading the pose model while Unity loads -->
-  <script type="module" src="dronevision/unity-bridge.js?v=0.1.2611281517"></script>
+  <script type="module" src="dronevision/unity-bridge.js?v=0.1.2611281554"></script>
 
-  <script src="Build/5b10a992000770f0809ac494acd7415b.loader.js?v=0.1.2611281517"></script>
+  <script src="Build/baf7a36a0822bcd653f6defacc15e135.loader.js?v=0.1.2611281554"></script>
   <script>
     var bar = document.getElementById('loading-bar');
     var loadingText = document.getElementById('loading-text');
@@ -107,13 +107,13 @@
     dpr = Math.max(1.0, Math.min(dpr, 1.25));
 
     createUnityInstance(document.querySelector('#unity-canvas'), {
-      dataUrl: "Build/9b39b2a68253e529527fb7fd57eaaee7.data",
+      dataUrl: "Build/f909bb5951c315da6a7ac231a94e2602.data",
       frameworkUrl: "Build/f0552fa0ad31f822f44cd233bd4df63b.framework.js",
-      codeUrl: "Build/c4ec4f08d2277ffa7299dc32128ffd5b.wasm",
+      codeUrl: "Build/c39fb3198ac6051bef6b32a54ccd1a3d.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "ShayanHsseini",
       productName: "Endless Flying Project",
-      productVersion: "0.1.2611281517",
+      productVersion: "0.1.2611281554",
       devicePixelRatio: dpr,
     }, function (p) {
       if (bar) bar.style.width = (100 * p) + '%';
