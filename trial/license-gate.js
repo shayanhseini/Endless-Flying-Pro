@@ -155,7 +155,7 @@
     el.innerHTML = `
       <div id="tv-gate-card">
         <div id="tv-gate-logo"><img src="${logoSrc}" alt="TopVision.ir"></div>
-        <h2>فعالسازی اشتراک Endless Flying Pro</h2>
+        <h2>فعالسازی اشتراک بازی شاهد</h2>
         <p id="tv-gate-sub">کد اشتراک ۳۰ روزه یا دائمی خود را وارد کنید.<br>هر کد پس از فعالسازی فقط روی همین دستگاه کار می‌کند.</p>
         <form id="tv-gate-form">
           <input id="tv-gate-input" type="text" placeholder="TV-XXXX-XXXX" autocomplete="off" spellcheck="false">
