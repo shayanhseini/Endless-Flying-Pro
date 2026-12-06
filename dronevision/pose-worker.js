@@ -32,7 +32,7 @@ let lastBuild = null;
 // CPU is measured too and the faster one is kept (once, in the lobby, ~2 s).
 // GPU in a worker starts fast and slows down after ~16 frames (measured), so the
 // window is long enough to see the sustained speed.
-const PROBE_SKIP = 10, PROBE_FRAMES = 30, GPU_FAST_MS = 25;
+const PROBE_SKIP = 8, PROBE_FRAMES = 20, GPU_FAST_MS = 18;
 let probe = null;   // { stage: 'GPU' | 'CPU', times: [], gpuMs }
 
 function median(v) {
@@ -193,9 +193,8 @@ self.onmessage = async e => {
     } else if (msg.type === 'init') {
       numPoses = msg.numPoses || 1;
       const libSource = await loadLibrary(msg.libs);
-      const want = msg.delegate || 'auto';
-      const info = await build(msg.models, want === 'CPU' ? 'CPU' : 'GPU');
-      if (want === 'auto' && info.delegate === 'GPU') probe = { stage: 'GPU', times: [] };
+      const want = msg.delegate || 'CPU';
+      const info = await build(msg.models, want === 'GPU' ? 'GPU' : 'CPU');
       self.postMessage({ type: 'ready', ...info, libSource });
     } else if (msg.type === 'model') {
       const info = await build(msg.models, delegate === 'CPU' ? 'CPU' : 'GPU');

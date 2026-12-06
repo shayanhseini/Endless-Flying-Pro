@@ -44,12 +44,13 @@ const ERROR_TEXT = {
   error: 'خطا در راه‌اندازی دوربین',
   'model-failed': 'مدل تشخیص بارگذاری نشد؛ اینترنت یا سرور را بررسی کنید و صفحه را دوباره باز کنید',
 };
+const TERMINAL_ERRORS = new Set(['permission-denied', 'no-camera', 'camera-busy', 'insecure', 'unsupported', 'error', 'model-failed']);
 
 const buf = new Float32Array(BUFFER_LENGTH);
 let feed = null;
 let view = null;
 // what C# decided on the last frame (drives the drawing only)
-const ui = { op: -1, phase: 'searching', progress: 0, hint: 0, side: 0, vert: 0, held: false, keys: 0, lockedAt: 0, rev: 0 };
+const ui = { op: -1, phase: 'searching', progress: 0, hint: 0, side: 0, vert: 0, held: false, keys: 0, lockedAt: 0 };
 
 function createView(cfg) {
   const style = document.createElement('style');
@@ -62,9 +63,9 @@ function createView(cfg) {
   #dv-root.lobby #dv-cam{left:50%;top:46%;transform:translate(-50%,-50%);
     width:min(92vw,calc(72vh*var(--dv-ar,1.778)));aspect-ratio:var(--dv-ar,1.778);max-height:72vh;
     border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.55);border:3px solid rgba(255,255,255,.25)}
-  #dv-root.corner #dv-cam{width:min(26vw,220px);aspect-ratio:var(--dv-ar,1.778);border-radius:12px;border:2px solid rgba(255,255,255,.5)}
-  #dv-root.corner.dv-bottom-left #dv-cam{left:12px;bottom:58px}
-  #dv-root.corner.dv-bottom-right #dv-cam{right:12px;bottom:58px}
+  #dv-root.corner #dv-cam{width:min(17vw,178px);aspect-ratio:var(--dv-ar,1.778);border-radius:12px;border:2px solid rgba(255,255,255,.5)}
+  #dv-root.corner.dv-bottom-left #dv-cam{left:12px;bottom:52px}
+  #dv-root.corner.dv-bottom-right #dv-cam{right:12px;bottom:52px}
   #dv-root.corner.dv-top-left #dv-cam{left:12px;top:12px}
   #dv-root.corner.dv-top-right #dv-cam{right:12px;top:12px}
   #dv-root.locked #dv-cam{border-color:#34d399;box-shadow:0 0 28px rgba(52,211,153,.55)}
@@ -75,12 +76,12 @@ function createView(cfg) {
   #dv-root.locked #dv-msg{background:#10b981}
   #dv-root.corner #dv-msg,#dv-root.nolabels #dv-msg{display:none}
   #dv-box{position:absolute;display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;
-    background:rgba(10,18,36,.86);color:#fff;font-size:14px;font-weight:700;white-space:nowrap;direction:rtl}
+    background:rgba(10,18,36,.86);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;direction:rtl}
   #dv-root.corner.box #dv-box{display:flex}
   #dv-root.dv-bottom-left #dv-box{left:12px;bottom:12px}
   #dv-root.dv-bottom-right #dv-box{right:12px;bottom:12px}
-  #dv-root.dv-top-left #dv-box{left:12px;top:calc(12px + min(26vw,220px) / var(--dv-ar,1.778) + 8px)}
-  #dv-root.dv-top-right #dv-box{right:12px;top:calc(12px + min(26vw,220px) / var(--dv-ar,1.778) + 8px)}
+  #dv-root.dv-top-left #dv-box{left:12px;top:calc(12px + min(17vw,178px) / var(--dv-ar,1.778) + 8px)}
+  #dv-root.dv-top-right #dv-box{right:12px;top:calc(12px + min(17vw,178px) / var(--dv-ar,1.778) + 8px)}
   #dv-dot{width:12px;height:12px;border-radius:50%;background:#8a94a6;flex:none}
   #dv-box.on #dv-dot{background:#34d399;box-shadow:0 0 8px #34d399}
   #dv-box.wait #dv-dot{background:#f2c14e}
@@ -102,7 +103,7 @@ function createView(cfg) {
     statusBox: root.querySelector('#dv-box'), state: root.querySelector('#dv-state'), keysEl: root.querySelector('#dv-keys'),
     toast: root.querySelector('#dv-toast'), toastTimer: 0,
     mode: 'lobby', corner: cfg.previewCorner || 'bottom-left', labels: cfg.previewLabels !== false,
-    showBox: cfg.statusBox !== false, lastText: '', lastBox: '' };
+    showBox: cfg.statusBox !== false, lastText: '', lastBox: '', lastPoseSeq: -1, lastRenderKey: '', errorAt: 0 };
   // left-to-right on screen: ← left · ↓ down · ↑ up · → right (bits 2, 8, 4, 1)
   v.keySpans = [[2, labels[1]], [8, labels[3]], [4, labels[2]], [1, labels[0]]].map(([bit, text]) => {
     const s = document.createElement('span');
@@ -153,32 +154,48 @@ function toast(text) {
 function draw(v, now) {
   requestAnimationFrame(t => draw(v, t));
   if (v.mode === 'hidden' || !feed) return;
-  // redraw only when something changed: a new camera result, a new C# state, or the
-  // short glow right after the lock (it used to redraw on every screen refresh)
-  const pulsing = ui.lockedAt && now - ui.lockedAt < 950;
-  const key = feed.frameSeq + ':' + ui.rev + ':' + v.mode + ':' + feed.status;
-  if (key === v.lastKey && !pulsing) return;
-  v.lastKey = key;
+  if (now - (v.lastDrawAt || 0) < 78) return;
+  v.lastDrawAt = now;
   const vid = feed.video;
-  if (vid.videoWidth && (v.canvas.width !== vid.videoWidth || v.canvas.height !== vid.videoHeight)) {
-    v.canvas.width = vid.videoWidth;
-    v.canvas.height = vid.videoHeight;
-    v.root.style.setProperty('--dv-ar', String(vid.videoWidth / vid.videoHeight));
+  if (vid.videoWidth) {
+    const scale = v.mode === 'corner' ? Math.min(1, 320 / vid.videoWidth) : 1;
+    const cw = Math.max(2, Math.round(vid.videoWidth * scale));
+    const ch = Math.max(2, Math.round(vid.videoHeight * scale));
+    if (v.canvas.width !== cw || v.canvas.height !== ch) {
+      v.canvas.width = cw;
+      v.canvas.height = ch;
+      v.root.style.setProperty('--dv-ar', String(vid.videoWidth / vid.videoHeight));
+      v.lastRenderKey = '';
+    }
   }
-  const ctx = v.ctx;
-  ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
   const player = ui.op >= 0 ? feed.poses[ui.op] : null;
-  v.box = bodyBox(player, v.box);
-  if (!player) v.box = null;
-  if (v.mode === 'lobby') {
-    drawOverlay(ctx, player, { side: ui.side, vert: ui.vert, held: ui.held }, { clear: false });
-    const pulse = ui.lockedAt ? Math.max(0, 1 - (now - ui.lockedAt) / 900) : 0;
-    drawBodyFrame(ctx, v.box, ui.phase, ui.progress, pulse);
-  } else {
-    drawOverlay(ctx, player, { side: ui.side, vert: ui.vert, held: ui.held }, { clear: false, light: true });
-    if (v.box) drawBodyFrame(ctx, v.box, ui.phase, ui.progress, 0);
+  if (feed.frameSeq !== v.lastPoseSeq) {
+    v.lastPoseSeq = feed.frameSeq;
+    v.box = bodyBox(player, v.box);
+    if (!player) v.box = null;
+  }
+  const pulse = v.mode === 'lobby' && ui.lockedAt ? Math.max(0, 1 - (now - ui.lockedAt) / 900) : 0;
+  const renderKey = `${feed.frameSeq}:${ui.phase}:${ui.side}:${ui.vert}:${ui.held ? 1 : 0}:${(ui.progress * 20) | 0}:${ui.keys}:${v.mode}:${ui.op}`;
+  if (renderKey !== v.lastRenderKey || pulse > 0) {
+    v.lastRenderKey = renderKey;
+    const ctx = v.ctx;
+    ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
+    if (v.mode === 'lobby') {
+      drawOverlay(ctx, player, { side: ui.side, vert: ui.vert, held: ui.held }, { clear: false });
+      drawBodyFrame(ctx, v.box, ui.phase, ui.progress, pulse);
+    } else {
+      drawOverlay(ctx, player, { side: ui.side, vert: ui.vert, held: ui.held }, { clear: false, light: true });
+      if (v.box) drawBodyFrame(ctx, v.box, ui.phase, ui.progress, 0);
+    }
   }
   if (v.showBox) paintBox(v);
+  // If camera cannot start (denied or missing), don't leave the center menu dim forever
+  if (TERMINAL_ERRORS.has(feed.status)) {
+    if (!v.errorAt) v.errorAt = now;
+    else if (v.mode === 'lobby' && now - v.errorAt > 3000) setMode(v, 'corner');
+  } else {
+    v.errorAt = 0;
+  }
   // message line (lobby only)
   let text = ERROR_TEXT[feed.status] || '';
   if (!text && ui.phase === 'searching' && feed.stats.lum > 0 && feed.stats.lum < 0.12) text = DARK_TEXT;
@@ -216,10 +233,10 @@ const api = {
     if (feed) { feed.start(); return; }
     view = createView(cfg);
     feed = new VisionFeed({
-      model: cfg.model === 'full' ? 'full' : 'lite',   // lite: same strokes as the reference on the PC, half the CPU of full
-      delegate: cfg.delegate || 'auto',                // auto = CPU on desktops (no GPU shared with the game), probe on phones
-      numPoses: cfg.numPoses || 1, maxFps: cfg.maxFps || 30, video: view.video,
-      width: cfg.width || 640, height: cfg.height || 360,   // 16:9; bigger frames measured the same model time and landmarks
+      model: cfg.model === 'full' ? 'full' : 'lite',
+      delegate: cfg.delegate || 'CPU',
+      numPoses: cfg.numPoses || 1, maxFps: cfg.maxFps || 12, video: view.video,
+      width: cfg.width || 320, height: cfg.height || 240, fps: 16,
     });
     window.DroneVisionFeed = feed; // for debugging from the console
     const ok = await feed.start();
@@ -249,11 +266,10 @@ const api = {
     const changed = ph !== ui.phase;
     ui.op = op; ui.phase = ph; ui.progress = progress; ui.hint = hint;
     ui.side = side; ui.vert = vert; ui.held = !!held; ui.keys = keys | 0;
-    ui.rev++;
     if (changed && view) paintClasses(view);
   },
 
-  setPreviewMode(mode) { if (view) { setMode(view, mode); view.lastKey = ''; } },
+  setPreviewMode(mode) { if (view) { setMode(view, mode); view.lastRenderKey = ''; } },
   setPaused(p) { if (feed) feed.setPaused(p); },
   camerasJson() {
     return JSON.stringify({ current: feed ? feed.cameraId : null, cameras: feed ? feed.cameras : [] });

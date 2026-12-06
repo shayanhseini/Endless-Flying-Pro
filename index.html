@@ -91,29 +91,31 @@
   </div>
 
   <!-- DroneVision engine: starts loading the pose model while Unity loads -->
-  <script type="module" src="dronevision/unity-bridge.js?v=0.1.2611281554"></script>
+  <script type="module" src="dronevision/unity-bridge.js?v=0.1.2612061647"></script>
 
-  <script src="Build/baf7a36a0822bcd653f6defacc15e135.loader.js?v=0.1.2611281554"></script>
+  <script src="Build/621c77bd68fb2734bbaafc72c4b26bc9.loader.js?v=0.1.2612061647"></script>
   <script>
     var bar = document.getElementById('loading-bar');
     var loadingText = document.getElementById('loading-text');
     var loadingContainer = document.getElementById('loading-container');
 
     // High-fidelity rendering: guarantee crisp native 1080p pixel sharpness without 2.5K/4K fill-rate explosion.
+    var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var screenW = window.innerWidth || window.screen.width || 1920;
     var rawDpr = window.devicePixelRatio || 1;
     // Physical width = screenW * rawDpr. Clamp physical width to max 1920 so 1080p displays are 1:1 pixel sharp.
     var dpr = Math.min(rawDpr, 1920 / Math.max(1, screenW));
-    dpr = Math.max(1.0, Math.min(dpr, 1.25));
+    dpr = Math.max(1.0, Math.min(dpr, mobile ? 1.0 : 1.25));
 
     createUnityInstance(document.querySelector('#unity-canvas'), {
-      dataUrl: "Build/f909bb5951c315da6a7ac231a94e2602.data",
+      dataUrl: "Build/71ec83311b6e09155bad1eec22da4afe.data",
       frameworkUrl: "Build/f0552fa0ad31f822f44cd233bd4df63b.framework.js",
-      codeUrl: "Build/c39fb3198ac6051bef6b32a54ccd1a3d.wasm",
+      codeUrl: "Build/b1f5efbe77a6a1793cf0c2be0bd4158f.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "ShayanHsseini",
       productName: "Endless Flying Project",
-      productVersion: "0.1.2611281554",
+      productVersion: "0.1.2612061647",
       devicePixelRatio: dpr,
     }, function (p) {
       if (bar) bar.style.width = (100 * p) + '%';
