@@ -59,9 +59,9 @@ function createView(cfg) {
   #dv-root *{pointer-events:none;box-sizing:border-box}
   #dv-cam{position:absolute;overflow:hidden;background:#000;transition:all .35s ease}
   #dv-cam video,#dv-cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-  #dv-root.lobby{background:rgba(5,10,20,.55)}
-  #dv-root.lobby #dv-cam{left:50%;top:46%;transform:translate(-50%,-50%);
-    width:min(92vw,calc(72vh*var(--dv-ar,1.778)));aspect-ratio:var(--dv-ar,1.778);max-height:72vh;
+  #dv-root.lobby{background:rgba(5,10,20,.48)}
+  #dv-root.lobby #dv-cam{left:50%;top:49%;transform:translate(-50%,-50%);
+    width:min(86vw,calc(46vh*var(--dv-ar,1.778)));aspect-ratio:var(--dv-ar,1.778);max-height:46vh;
     border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.55);border:3px solid rgba(255,255,255,.25)}
   #dv-root.corner #dv-cam{width:min(17vw,178px);aspect-ratio:var(--dv-ar,1.778);border-radius:12px;border:2px solid rgba(255,255,255,.5)}
   #dv-root.corner.dv-bottom-left #dv-cam{left:12px;bottom:52px}
@@ -70,8 +70,8 @@ function createView(cfg) {
   #dv-root.corner.dv-top-right #dv-cam{right:12px;top:12px}
   #dv-root.locked #dv-cam{border-color:#34d399;box-shadow:0 0 28px rgba(52,211,153,.55)}
   #dv-root.hidden{display:none}
-  #dv-msg{position:absolute;left:50%;bottom:max(4vh,16px);transform:translateX(-50%);max-width:92vw;
-    padding:10px 22px;border-radius:999px;background:rgba(10,18,36,.85);color:#fff;font-size:clamp(15px,2.6vw,22px);
+  #dv-msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:92vw;
+    padding:8px 20px;border-radius:999px;background:rgba(10,18,36,.88);color:#fff;font-size:clamp(14px,2vw,19px);
     font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .25s}
   #dv-root.locked #dv-msg{background:#10b981}
   #dv-root.corner #dv-msg,#dv-root.nolabels #dv-msg{display:none}
