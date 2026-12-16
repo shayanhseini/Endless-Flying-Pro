@@ -238,14 +238,17 @@
     }
 
     return new Promise(resolve => {
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
+      let submitting = false;
+      async function handleSubmit(e) {
+        if (e) e.preventDefault();
+        if (submitting || btn.disabled) return;
         const code = input.value.trim().toUpperCase();
         if (code.length < 6) {
           msg.style.color = '#fca5a5';
           msg.textContent = 'کد فعال‌سازی معتبر وارد کنید.';
           return;
         }
+        submitting = true;
         btn.disabled = true;
         msg.style.color = '#38bdf8';
         msg.textContent = 'در حال بررسی و قفل روی دستگاه...';
@@ -260,14 +263,18 @@
           } else {
             msg.style.color = '#fca5a5';
             msg.textContent = r.data.message || 'خطا در فعال‌سازی کد.';
+            submitting = false;
             btn.disabled = false;
           }
         } catch {
           msg.style.color = '#fca5a5';
           msg.textContent = 'خطا در برقراری ارتباط با سرور لایسنس.';
+          submitting = false;
           btn.disabled = false;
         }
-      });
+      }
+      form.addEventListener('submit', handleSubmit);
+      btn.addEventListener('click', handleSubmit);
     });
   };
 
