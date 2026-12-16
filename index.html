@@ -90,7 +90,7 @@
     <div id="loading-text">در حال بارگذاری اطلاعات...</div>
   </div>
 
-  <script src="license-gate.js?v=0.1.2612161444"></script>
+  <script src="license-gate.js?v=0.1.2612161530"></script>
   <script>
     function loadScript(src, isModule) {
       return new Promise(function (resolve, reject) {
@@ -107,8 +107,8 @@
       await window.requireEndlessLicense({ logoSrc: 'topvision_logo.png' });
 
       // DroneVision engine + Unity loader only start after license verification
-      await loadScript('dronevision/unity-bridge.js?v=0.1.2612161444', true);
-      await loadScript('Build/a9364253ca8b154b4811aae9222627a7.loader.js?v=0.1.2612161444', false);
+      await loadScript('dronevision/unity-bridge.js?v=0.1.2612161530', true);
+      await loadScript('Build/73fd24a8715090ebad9f7596b7d3136d.loader.js?v=0.1.2612161530', false);
 
       var bar = document.getElementById('loading-bar');
       var loadingText = document.getElementById('loading-text');
@@ -124,13 +124,13 @@
       dpr = Math.max(1.0, Math.min(dpr, mobile ? 1.0 : 1.25));
 
       createUnityInstance(document.querySelector('#unity-canvas'), {
-        dataUrl: "Build/3b41654e155a2ddd8b849cbff9666696.data",
+        dataUrl: "Build/66aa4f07d990755cd3688b0ad767bafc.data",
         frameworkUrl: "Build/7c826fcd0fc19a0d641cf5dbe441db52.framework.js",
-        codeUrl: "Build/9d6e1e502519304e1e51d6730c82b718.wasm",
+        codeUrl: "Build/e365220aa85a40e294cc6099603c3798.wasm",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "ShayanHsseini",
         productName: "Endless Flying Project",
-        productVersion: "0.1.2612161444",
+        productVersion: "0.1.2612161530",
         devicePixelRatio: dpr,
       }, function (p) {
         if (bar) bar.style.width = (100 * p) + '%';
